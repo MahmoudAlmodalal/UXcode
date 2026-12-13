@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Send, CheckCircle } from 'lucide-react';
+import { Mail } from 'lucide-react';
 import Button from './Button';
 import { CONTACT_EMAIL } from '../constants';
 
@@ -11,23 +11,38 @@ const CTA: React.FC = () => {
     service: '',
     message: ''
   });
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSuccess, setIsSuccess] = useState(false);
+  const [draftHref, setDraftHref] = useState('');
+  const [formError, setFormError] = useState('');
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setIsSubmitting(true);
-    
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    
-    setIsSubmitting(false);
-    setIsSuccess(true);
-    setFormState({ name: '', email: '', service: '', message: '' });
+    const name = formState.name.trim();
+    const email = formState.email.trim();
+    const message = formState.message.trim();
+    if (!name || !email || !message) {
+      setDraftHref('');
+      setFormError('Enter your name, email address and a short message.');
+      return;
+    }
+
+    const service = e.currentTarget.querySelector('select')?.selectedOptions[0]?.textContent;
+    const subject = 'UXCode project enquiry';
+    const body = [
+      `Name: ${name}`,
+      `Email: ${email}`,
+      `Service: ${formState.service ? service : 'Not selected'}`,
+      '',
+      message,
+    ].join('\r\n');
+    setFormError('');
+    setDraftHref(`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`);
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-    setFormState({ ...formState, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    setFormState(current => ({ ...current, [name]: value }));
+    setDraftHref('');
+    setFormError('');
   };
 
   return (
@@ -82,18 +97,6 @@ const CTA: React.FC = () => {
             viewport={{ once: true }}
             className="bg-white rounded-2xl shadow-2xl p-8 md:p-10"
           >
-            {isSuccess ? (
-              <div className="text-center py-12">
-                <div className="w-20 h-20 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-6">
-                  <CheckCircle size={40} />
-                </div>
-                <h3 className="text-2xl font-bold text-gray-900 mb-2">Message Sent!</h3>
-                <p className="text-gray-600">We'll get back to you within 24 hours.</p>
-                <Button variant="outline" className="mt-8" onClick={() => setIsSuccess(false)}>
-                  Send Another Message
-                </Button>
-              </div>
-            ) : (
               <form onSubmit={handleSubmit} className="space-y-6">
                 <div>
                   <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
@@ -154,26 +157,23 @@ const CTA: React.FC = () => {
                   />
                 </div>
 
-                <Button type="submit" fullWidth disabled={isSubmitting} variant="primary">
-                  {isSubmitting ? (
-                    <span className="flex items-center gap-2">
-                       <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                       </svg>
-                       Processing...
-                    </span>
-                  ) : (
-                    <span className="flex items-center gap-2">
-                      Send Message <Send size={18} />
-                    </span>
-                  )}
+                <Button type="submit" fullWidth variant="primary">
+                  Prepare email draft <Mail size={18} aria-hidden="true" />
                 </Button>
-                <p className="text-xs text-gray-400 text-center mt-4">
-                  We respect your privacy. No spam, ever.
-                </p>
+                {formError && <p role="alert" className="text-sm text-red-700">{formError}</p>}
+                <div role="status" className="text-sm text-gray-700">
+                  {draftHref ? (
+                    <>
+                      <p>Your draft is ready. Review and send it in your email app.</p>
+                      <a href={draftHref} className="mt-2 inline-block font-semibold text-primary underline">
+                        Open email draft
+                      </a>
+                    </>
+                  ) : (
+                    <p>This form prepares a draft. Nothing is sent until you send it from your email app.</p>
+                  )}
+                </div>
               </form>
-            )}
           </motion.div>
         </div>
       </div>
